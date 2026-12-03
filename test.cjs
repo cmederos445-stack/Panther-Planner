@@ -1,0 +1,7 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {createAssignment,validDate,loadAssignments,saveAssignment}=require('./app.js');
+function memory(){const m=new Map;return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}}
+test('valid assignment is trimmed and saved',()=>{assert.deepEqual(createAssignment('  Lab report  ','2026-12-05','High'),{title:'Lab report',date:'2026-12-05',priority:'High'});});
+test('blank or long title rejected',()=>{assert.throws(()=>createAssignment('   ','2026-12-05','Low'));assert.throws(()=>createAssignment('a'.repeat(101),'2026-12-05','Low'));});
+test('invalid date and priority rejected',()=>{assert.equal(validDate('2026-02-30'),false);assert.throws(()=>createAssignment('Lab','bad','Low'));assert.throws(()=>createAssignment('Lab','2026-12-05','Urgent'));});
+test('reload retrieves saved data and supports more than one assignment',()=>{const s=memory();let items=loadAssignments(s);items=saveAssignment(s,items,{title:'Lab',date:'2026-12-05',priority:'High'});items=saveAssignment(s,items,{title:'Quiz',date:'2026-12-06',priority:'Low'});assert.deepEqual(loadAssignments(s),items);assert.equal(items.length,2);});
+test('failed write does not mutate old list',()=>{const items=[];assert.throws(()=>saveAssignment({setItem(){throw Error('storage unavailable')}},items,{title:'Lab',date:'2026-12-05',priority:'High'}));assert.equal(items.length,0);});
